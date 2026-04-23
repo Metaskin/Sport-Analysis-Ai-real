@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportsHub AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="https://widgets.api-sports.io/3.1.0/widgets.js"></script>
+
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0e1419;
+    --surface2: #131920;
+    --border: #1e2832;
+    --accent: #f5c518;
+    --accent2: #ff4d4d;
+    --text: #e8edf2;
+    --muted: #5a6a7a;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.04) 2px,
+      rgba(0,0,0,0.04) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── NAVBAR ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8, 12, 16, 0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: stretch;
+    height: 64px;
+    gap: 0;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    margin-right: 40px;
+  }
+
+  .nav-brand .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 14px;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  .nav-brand span {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+
+  .nav-brand span em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .nav-sports {
+    display: flex;
+    align-items: stretch;
+    list-style: none;
+    gap: 0;
+    flex: 1;
+  }
+
+  .sport-btn {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    user-select: none;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .sport-btn:hover {
+    color: var(--text);
+    background: rgba(245, 197, 24, 0.04);
+  }
+
+  .sport-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .sport-btn .sport-icon {
+    font-size: 1rem;
+  }
+
+  .nav-live {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--accent2);
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    padding: 80px 60px 60px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-bg-text {
+    position: absolute;
+    top: -20px;
+    right: -10px;
+    font-family: var(--font-display);
+    font-size: clamp(100px, 18vw, 220px);
+    color: rgba(245, 197, 24, 0.03);
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+    letter-spacing: -5px;
+    white-space: nowrap;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 7vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    max-width: 700px;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 .accent-word {
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--muted);
+    font-weight: 300;
+    letter-spacing: 0.5px;
+    max-width: 400px;
+    line-height: 1.6;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    margin-top: 48px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .hero-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .hero-stat .num {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+
+  .hero-stat .label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── TICKER ── */
+  .ticker-wrap {
+    background: var(--accent);
+    overflow: hidden;
+    height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ticker-content {
+    display: flex;
+    animation: ticker 30s linear infinite;
+    white-space: nowrap;
+  }
+
+  .ticker-item {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #000;
+    padding: 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ticker-item::after {
+    content: '◆';
+    font-size: 0.5rem;
+  }
+
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ── LAYOUT ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    min-height: calc(100vh - 64px - 200px);
+  }
+
+  .content-col {
+    border-right: 1px solid var(--border);
+  }
+
+  .sidebar-col {
+    background: var(--surface);
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 40px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 4px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .section-badge {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--accent);
+    border: 1px solid rgba(245, 197, 24, 0.3);
+    padding: 3px 10px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── WIDGET CONTAINERS ── */
+  .widget-zone {
+    padding: 30px 40px;
+    min-height: 300px;
+  }
+
+  .sidebar-section {
+    padding: 28px 28px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  /* ── SPORT PILL TABS ── */
+  .sport-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    color: var(--muted);
+    background: transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .pill:hover { color: var(--text); border-color: var(--muted); }
+  .pill.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ── STANDING CARD MINI ── */
+  .standing-mini {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .standing-mini:last-child { border-bottom: none; }
+
+  .standing-pos {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--muted);
+    width: 24px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .standing-pos.top3 { color: var(--accent); }
+
+  .standing-team {
+    font-size: 0.85rem;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .standing-pts {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ── FORM DOTS ── */
+  .form-dots {
+    display: flex;
+    gap: 3px;
+  }
+
+  .form-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .form-dot.w { background: #22c55e; }
+  .form-dot.d { background: #94a3b8; }
+  .form-dot.l { background: var(--accent2); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 40px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-brand {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .footer-brand em { color: var(--accent); font-style: normal; }
+
+  .footer-right {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 2;
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 900px) {
+    nav { padding: 0 20px; gap: 0; overflow-x: auto; }
+    .nav-sports { gap: 0; }
+    .sport-btn { padding: 0 12px; font-size: 0.6rem; }
+    .nav-live { display: none; }
+    .hero { padding: 50px 24px 40px; }
+    .hero-stats { gap: 24px; flex-wrap: wrap; }
+    .main-grid { grid-template-columns: 1fr; }
+    .content-col { border-right: none; }
+    .sidebar-col { border-top: 1px solid var(--border); }
+    .section-header, .widget-zone, .sport-pills { padding-left: 24px; padding-right: 24px; }
+    footer { flex-direction: column; gap: 16px; text-align: center; padding: 30px 24px; }
+    .footer-right { text-align: center; }
+  }
+
+  /* Widget override */
+  api-sports-widget {
+    --bg-color: transparent;
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a class="nav-brand" href="#">
+    <div class="logo-icon">S</div>
+    <span>Sports<em>Hub</em></span>
+  </a>
+
+  <ul class="nav-sports" id="nav-sports">
+    <li><a class="sport-btn active" data-sport="football" href="#"><span class="sport-icon">⚽</span> Football</a></li>
+    <li><a class="sport-btn" data-sport="basketball" href="#"><span class="sport-icon">🏀</span> Basketball</a></li>
+    <li><a class="sport-btn" data-sport="baseball" href="#"><span class="sport-icon">⚾</span> Baseball</a></li>
+    <li><a class="sport-btn" data-sport="rugby" href="#"><span class="sport-icon">🏉</span> Rugby</a></li>
+    <li><a class="sport-btn" data-sport="hockey" href="#"><span class="sport-icon">🏒</span> Hockey</a></li>
+  </ul>
+
+  <div class="nav-live">
+    <div class="live-dot"></div>
+    LIVE
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-content">
+    <div class="ticker-item">Man City 2–1 Arsenal · FT</div>
+    <div class="ticker-item">Lakers 118–104 Warriors · FT</div>
+    <div class="ticker-item">Real Madrid 3–0 Atletico · FT</div>
+    <div class="ticker-item">Yankees 6–4 Red Sox · FT</div>
+    <div class="ticker-item">PSG 2–2 Marseille · FT</div>
+    <div class="ticker-item">Celtics 99–95 Heat · FT</div>
+    <div class="ticker-item">Barcelona 4–1 Sevilla · FT</div>
+    <!-- Repeated for seamless loop -->
+    <div class="ticker-item">Man City 2–1 Arsenal · FT</div>
+    <div class="ticker-item">Lakers 118–104 Warriors · FT</div>
+    <div class="ticker-item">Real Madrid 3–0 Atletico · FT</div>
+    <div class="ticker-item">Yankees 6–4 Red Sox · FT</div>
+    <div class="ticker-item">PSG 2–2 Marseille · FT</div>
+    <div class="ticker-item">Celtics 99–95 Heat · FT</div>
+    <div class="ticker-item">Barcelona 4–1 Sevilla · FT</div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-text" id="hero-bg-text">SPORTS</div>
+
+  <div class="hero-eyebrow">Real-time sports intelligence</div>
+
+  <h1>
+    LIVE SCORES
+    <span class="accent-word">& ANALYSIS</span>
+  </h1>
+
+  <p class="hero-sub">Fixtures, standings, and real-time updates — all sports, all leagues, one hub.</p>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="num">500+</span>
+      <span class="label">Leagues Tracked</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num">24/7</span>
+      <span class="label">Live Coverage</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num">5</span>
+      <span class="label">Sports Available</span>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN CONTENT -->
+<div class="main-grid">
+
+  <!-- LEFT COL -->
+  <div class="content-col">
+
+    <!-- TODAY'S MATCHES -->
+    <div class="section-header">
+      <div class="section-title">Today's Matches</div>
+      <div class="section-badge" id="today-date">APR 23</div>
+    </div>
+
+    <div class="sport-pills" id="sport-pills">
+      <div class="pill active" data-sport="football">Football</div>
+      <div class="pill" data-sport="basketball">Basketball</div>
+      <div class="pill" data-sport="baseball">Baseball</div>
+      <div class="pill" data-sport="rugby">Rugby</div>
+      <div class="pill" data-sport="hockey">Hockey</div>
+    </div>
+
+    <div class="widget-zone">
+      <div id="games-widget"></div>
+    </div>
+
+    <!-- STANDINGS -->
+    <div class="section-header">
+      <div class="section-title">League Standings</div>
+      <div class="section-badge">2025–26</div>
+    </div>
+
+    <div class="widget-zone">
+      <div id="standings-widget"></div>
+    </div>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar-col">
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Premier League Top 5</div>
+
+      <div class="standing-mini">
+        <div class="standing-pos top3">1</div>
+        <div class="standing-team">Liverpool</div>
+        <div class="form-dots">
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot d"></div>
+          <div class="form-dot w"></div>
+        </div>
+        <div class="standing-pts">79</div>
+      </div>
+
+      <div class="standing-mini">
+        <div class="standing-pos top3">2</div>
+        <div class="standing-team">Arsenal</div>
+        <div class="form-dots">
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot l"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+        </div>
+        <div class="standing-pts">74</div>
+      </div>
+
+      <div class="standing-mini">
+        <div class="standing-pos top3">3</div>
+        <div class="standing-team">Man City</div>
+        <div class="form-dots">
+          <div class="form-dot w"></div>
+          <div class="form-dot d"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot l"></div>
+        </div>
+        <div class="standing-pts">70</div>
+      </div>
+
+      <div class="standing-mini">
+        <div class="standing-pos">4</div>
+        <div class="standing-team">Chelsea</div>
+        <div class="form-dots">
+          <div class="form-dot d"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot d"></div>
+          <div class="form-dot w"></div>
+        </div>
+        <div class="standing-pts">66</div>
+      </div>
+
+      <div class="standing-mini">
+        <div class="standing-pos">5</div>
+        <div class="standing-team">Aston Villa</div>
+        <div class="form-dots">
+          <div class="form-dot l"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot w"></div>
+          <div class="form-dot d"></div>
+        </div>
+        <div class="standing-pts">64</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">NBA Conference Leaders</div>
+
+      <div class="standing-mini">
+        <div class="standing-pos top3">E1</div>
+        <div class="standing-team">Boston Celtics</div>
+        <div class="standing-pts">60W</div>
+      </div>
+      <div class="standing-mini">
+        <div class="standing-pos top3">W1</div>
+        <div class="standing-team">Oklahoma City</div>
+        <div class="standing-pts">64W</div>
+      </div>
+      <div class="standing-mini">
+        <div class="standing-pos">E2</div>
+        <div class="standing-team">New York Knicks</div>
+        <div class="standing-pts">51W</div>
+      </div>
+      <div class="standing-mini">
+        <div class="standing-pos">W2</div>
+        <div class="standing-team">Denver Nuggets</div>
+        <div class="standing-pts">50W</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Upcoming Fixtures</div>
+
+      <div class="standing-mini" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted);letter-spacing:2px;">THU APR 24 · 20:00</span>
+        <span style="font-size:0.9rem;font-weight:500;">Real Madrid vs Bayern</span>
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent);letter-spacing:1px;">UCL SEMI-FINAL</span>
+      </div>
+
+      <div class="standing-mini" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted);letter-spacing:2px;">FRI APR 25 · 01:30</span>
+        <span style="font-size:0.9rem;font-weight:500;">Warriors vs Celtics</span>
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent);letter-spacing:1px;">NBA REGULAR</span>
+      </div>
+
+      <div class="standing-mini" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted);letter-spacing:2px;">SAT APR 26 · 15:00</span>
+        <span style="font-size:0.9rem;font-weight:500;">Liverpool vs Man Utd</span>
+        <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent);letter-spacing:1px;">PREMIER LEAGUE</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">Sports<em>Hub</em> AI</div>
+  <div class="footer-right">
+    © 2026 SPORTSHUB AI<br>
+    DATA BY API-SPORTS.IO
+  </div>
+</footer>
+
+<script>
+  const API_KEY = "c98994c07beae8b0a61225f989689761";
+
+  // Set today's date badge
+  const d = new Date();
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('today-date').textContent = `${months[d.getMonth()]} ${d.getDate()}`;
+
+  function loadWidgets(sport) {
+    document.getElementById("games-widget").innerHTML = `
+      <api-sports-widget
+        data-type="games"
+        data-sport="${sport}"
+        data-key="${API_KEY}">
+      </api-sports-widget>`;
+
+    document.getElementById("standings-widget").innerHTML = `
+      <api-sports-widget
+        data-type="standings"
+        data-sport="${sport}"
+        data-key="${API_KEY}">
+      </api-sports-widget>`;
+  }
+
+  // Nav buttons
+  document.querySelectorAll('#nav-sports .sport-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelectorAll('.sport-btn').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      // sync pill
+      const sp = btn.dataset.sport;
+      document.querySelector(`.pill[data-sport="${sp}"]`)?.classList.add('active');
+      // update hero bg
+      const labels = {football:'FOOTBALL',basketball:'BASKETBALL',baseball:'BASEBALL',rugby:'RUGBY',hockey:'HOCKEY'};
+      document.getElementById('hero-bg-text').textContent = labels[sp] || 'SPORTS';
+      loadWidgets(sp);
+    });
+  });
+
+  // Pills
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.sport-btn').forEach(x => x.classList.remove('active'));
+      pill.classList.add('active');
+      const sp = pill.dataset.sport;
+      document.querySelector(`.sport-btn[data-sport="${sp}"]`)?.classList.add('active');
+      const labels = {football:'FOOTBALL',basketball:'BASKETBALL',baseball:'BASEBALL',rugby:'RUGBY',hockey:'HOCKEY'};
+      document.getElementById('hero-bg-text').textContent = labels[sp] || 'SPORTS';
+      loadWidgets(sp);
+    });
+  });
+
+  loadWidgets("football");
+</script>
+</body>
+</html>
